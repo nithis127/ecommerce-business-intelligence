@@ -4,12 +4,14 @@
 
 **File:** `olist_customers_dataset.csv`
 
-**Dimensions:** 99,441 rows × 5 columns
+**Original Dimensions:** 99,441 rows × 5 columns
+
+**Cleaned Dimensions:** 99,441 rows × 5 columns
 
 ### Data Quality Findings
 
 | Check | Result |
-|---|---|
+|---|---:|
 | Missing values | 0 |
 | Exact duplicate rows | 0 |
 | Duplicate customer IDs | 0 |
@@ -20,16 +22,25 @@
 
 ### Observations
 - All columns contain complete data.
-- `customer_unique_id` contains repeated values, which represent customers associated with multiple customer records.
-- `customer_zip_code_prefix` is stored as an integer.
+- `customer_unique_id` contains repeated values, representing customers associated with multiple customer records.
+- `customer_zip_code_prefix` was originally stored as an integer, which could remove leading zeros.
 
-### Proposed Cleaning Decisions
-1. Preserve all customer records.
-2. Retain repeated `customer_unique_id` values.
-3. Convert `customer_zip_code_prefix` into a five-character string using zero-padding.
-4. Do not modify the original raw CSV file.
+### Cleaning Activities Completed
+1. Preserved all customer records.
+2. Retained repeated `customer_unique_id` values.
+3. Converted `customer_zip_code_prefix` into a five-character string using zero-padding.
+4. Preserved the original raw CSV file.
 
-**Status:** Exploration completed; cleaning pending.
+### Final Validation
+- Original rows: 99,441
+- Cleaned rows: 99,441
+- Missing values: 0
+- Duplicate customer IDs: 0
+- Exact duplicate rows: 0
+- ZIP code prefixes standardized to five characters.
+- Rows deleted: 0
+
+**Status:** Exploration and cleaning completed; validation successful.
 
 ---
 
@@ -37,34 +48,37 @@
 
 **File:** `olist_geolocation_dataset.csv`
 
-**Dimensions:** 1,000,163 rows × 5 columns
+**Original dimensions:** 1,000,163 rows × 5 columns
+
+**Cleaned dimensions:** 738,332 rows × 6 columns
 
 ### Data Quality Findings
 
 | Check | Result |
 |---|---:|
-| Missing values | 0 |
-| Exact duplicate rows | 261,831 |
+| Original missing values | 0 |
+| Original exact duplicate rows | 261,831 |
+| Duplicate rows after cleaning | 0 |
 | Unique ZIP code prefixes | 19,015 |
 | Unique city labels | 8,011 |
 | Unique states | 27 |
-| Rows with coordinates outside broad Brazil screening ranges | 31 |
+| Coordinate anomalies after deduplication | 27 |
 
-### Observations
-- Multiple geographical records exist for the same ZIP code prefix.
-- Multiple coordinates can exist within the same ZIP code prefix.
-- City names have inconsistent accent representations, such as `niteroi` and `niterói`.
-- Some latitude and longitude values fall outside the broad screening ranges used for Brazil.
-- The coordinate screening ranges are preliminary checks, not definitive geographic validation.
+### Cleaning Operations
+1. Converted ZIP code prefixes into five-character strings using zero-padding.
+2. Removed 261,831 exact duplicate rows.
+3. Added `coordinate_anomaly` to flag coordinates outside broad Brazil screening ranges.
+4. Preserved all 27 flagged coordinate records.
+5. Normalized city names using Unicode NFC.
 
-### Proposed Cleaning Decisions
-1. Investigate and remove exact duplicate rows in the processed dataset.
-2. Preserve multiple coordinates per ZIP code prefix.
-3. Standardize city-name Unicode representations in the processed dataset.
-4. Investigate the 31 coordinate-anomaly records before deciding whether to exclude them.
-5. Preserve the original raw CSV file.
+### Final Validation
+- No missing values.
+- No exact duplicate rows.
+- All ZIP code prefixes contain exactly five characters.
+- All city names are NFC-normalized.
+- Original raw CSV remains unchanged.
 
-**Status:** Exploration completed; cleaning pending.
+**Status:** Cleaning completed and validated.
 
 ---
 
@@ -72,7 +86,9 @@
 
 **File:** `olist_orders_dataset.csv`
 
-**Dimensions:** 99,441 rows × 8 columns
+**Original dimensions:** 99,441 rows × 8 columns
+
+**Cleaned dimensions:** 99,441 rows × 10 columns
 
 ### Data Quality Findings
 
@@ -83,36 +99,39 @@
 | Missing `order_delivered_customer_date` | 2,965 |
 | Exact duplicate rows | 0 |
 | Duplicate `order_id` values | 0 |
-| Unique customer IDs | 99,441 |
+| Delivered orders missing delivery timestamps | 8 |
+| Canceled orders with delivery timestamps | 6 |
 
-### Observations
-- All five date-related columns are currently stored as strings.
-- The dataset contains eight order statuses.
-- Eight orders marked as `delivered` have missing customer delivery timestamps.
-- Six orders marked as `canceled` have customer delivery timestamps.
-- Missing timestamps vary according to order status.
+### Cleaning Operations
+1. Converted all five timestamp columns to datetime.
+2. Preserved existing missing timestamps.
+3. Added `delivered_missing_timestamp` to flag 8 delivered orders missing customer delivery timestamps.
+4. Added `canceled_with_delivery_timestamp` to flag 6 canceled orders with customer delivery timestamps.
 
-### Proposed Cleaning Decisions
-1. Convert all order timestamp columns to datetime.
-2. Preserve missing timestamps rather than filling them with artificial dates.
-3. Investigate status and timestamp inconsistencies.
-4. Preserve all orders because no duplicate order IDs were identified.
-5. Preserve the original raw CSV file.
+### Final Validation
+- No duplicate order IDs.
+- No exact duplicate rows.
+- Original row count preserved.
+- Existing missing-value counts unchanged.
+- Both data-quality flags validated.
 
-**Status:** Exploration completed; cleaning pending.
+**Status:** Cleaning completed and validated.
+
 ---
 
 ## 4. Order Items Dataset
 
 **File:** `olist_order_items_dataset.csv`
 
-**Dimensions:** 112,650 rows × 7 columns
+**Original Dimensions:** 112,650 rows × 7 columns
+
+**Cleaned Dimensions:** 112,650 rows × 10 columns
 
 ### Data Quality Findings
 
 | Check | Result |
 |---|---:|
-| Missing values | 0 |
+| Missing values after cleaning | 0 |
 | Exact duplicate rows | 0 |
 | Duplicate `(order_id, order_item_id)` combinations | 0 |
 | Unique orders | 98,666 |
@@ -122,68 +141,119 @@
 | Zero freight values | 383 |
 | Negative prices | 0 |
 | Negative freight values | 0 |
+| Shipping deadline anomalies (>30 days) | 232 |
+| Extreme shipping deadlines (>1,000 days) | 4 |
 
 ### Observations
 - An order can contain multiple items. The maximum number of items in a single order is 21.
-- `shipping_limit_date` is currently stored as a string.
-- Four records across three orders have unusually distant shipping deadlines, approximately 1,052–1,056 days after purchase.
-- Some records have zero freight charges.
+- `shipping_limit_date` was originally stored as a string.
+- 232 order-item records have shipping deadlines more than 30 days after purchase.
+- Four records across three orders have extreme shipping deadlines exceeding 1,000 days (approximately 1,052–1,056 days).
+- 383 records have zero freight charges.
+- No invalid product prices or negative freight values were identified.
 
-### Proposed Cleaning Decisions
-1. Convert `shipping_limit_date` to datetime.
-2. Preserve multiple items belonging to the same order.
-3. Investigate and flag the four unusual shipping deadline records.
-4. Preserve zero freight values because they may represent free shipping.
-5. Preserve all valid product prices and freight values.
-6. Preserve the original raw CSV file.
+### Cleaning Activities Completed
+1. Converted `shipping_limit_date` from string to datetime.
+2. Preserved multiple items belonging to the same order.
+3. Merged `order_purchase_timestamp` from the Orders dataset.
+4. Created `shipping_delay_days` to calculate the difference between purchase and shipping deadline dates.
+5. Created `shipping_deadline_anomaly` to flag records exceeding 30 days.
+6. Preserved all 232 flagged records and their original dates.
+7. Preserved zero freight values because they may represent free shipping.
+8. Preserved all valid product prices and freight values.
+9. Preserved the original raw CSV file.
 
-**Status:** Exploration completed; cleaning pending.
+### Final Validation
+- Original rows: 112,650
+- Cleaned rows: 112,650
+- Missing values: 0
+- Duplicate rows: 0
+- Duplicate order-item combinations: 0
+- Rows deleted: 0
+
+**Status:** Exploration and cleaning completed; validation successful.
+
 ---
 
 ## 5. Payments Dataset
 
 **File:** `olist_order_payments_dataset.csv`
 
-**Dimensions:** 103,886 rows × 5 columns
+**Original Dimensions:** 103,886 rows × 5 columns
+
+**Cleaned Dimensions:** 103,886 rows × 8 columns
 
 ### Data Quality Findings
 
 | Check | Result |
 |---|---:|
-| Missing values | 0 |
+| Missing values after cleaning | 0 |
 | Exact duplicate rows | 0 |
 | Duplicate `(order_id, payment_sequential)` combinations | 0 |
 | Unique orders | 99,440 |
 | Orders with multiple payment records | 2,961 |
 | Zero payment values | 9 |
 | Negative payment values | 0 |
-| Zero payment installments | 2 |
+| Zero installments | 2 |
+| Negative installments | 0 |
 | Undefined payment types | 3 |
 
+### Payment Type Distribution
+
+| Payment Type | Records | Percentage |
+|---|---:|---:|
+| Credit card | 76,795 | 73.92% |
+| Boleto | 19,784 | 19.04% |
+| Voucher | 5,775 | 5.56% |
+| Debit card | 1,529 | 1.47% |
+| Not defined | 3 | 0.003% |
+
 ### Observations
-- Five payment types are present: credit card, boleto, voucher, debit card, and not defined.
-- Some orders have multiple payment records.
-- Three `not_defined` records have zero payment values.
-- Six zero-value payment records use vouchers.
-- Two credit-card records have zero installments.
-- Payment values are recorded in Brazilian Real (BRL).
+- Credit cards account for approximately 73.92% of payment records.
+- 2,961 orders contain multiple payment records.
+- Nine records have zero payment values: six voucher records and three `not_defined` records.
+- Two credit card records have zero installments despite having positive payment values.
+- No negative payment values or installments were identified.
 
-### Proposed Cleaning Decisions
-1. Preserve multiple payment records belonging to the same order.
-2. Preserve zero payment values and investigate their context.
-3. Flag the two records with zero installments.
-4. Flag the three undefined payment types.
-5. Aggregate `payment_value` by `order_id` when calculating order-level payment totals.
-6. Preserve the original raw CSV file.
+### Cleaning Activities Completed
+1. Preserved multiple payment records belonging to the same order.
+2. Created `zero_payment_flag` to identify zero payment values.
+3. Created `zero_installments_flag` to identify zero installments.
+4. Created `undefined_payment_type_flag` to identify undefined payment types.
+5. Preserved all unusual payment records without deleting or modifying their original values.
+6. Created a separate `payment_summary` DataFrame by aggregating payment values and payment record counts at order level.
 
-**Status:** Exploration completed; cleaning pending.
+### Payment Summary
+
+| Check | Result |
+|---|---:|
+| Summary dimensions | 99,440 rows × 3 columns |
+| Unique orders | 99,440 |
+| Missing values | 0 |
+| Duplicate order IDs | 0 |
+| Orders with multiple payment records | 2,961 |
+
+**Summary columns:** `order_id`, `total_payment_value`, `payment_record_count`
+
+### Final Validation
+- Original rows: 103,886
+- Cleaned rows: 103,886
+- Missing values: 0
+- Duplicate rows: 0
+- Duplicate order-payment combinations: 0
+- Rows deleted: 0
+
+**Status:** Exploration and cleaning completed; validation successful.
+
 ---
 
 ## 6. Reviews Dataset
 
 **File:** `olist_order_reviews_dataset.csv`
 
-**Dimensions:** 99,224 rows × 7 columns
+**Original Dimensions:** 99,224 rows × 7 columns
+
+**Cleaned Dimensions:** 99,224 rows × 7 columns
 
 ### Data Quality Findings
 
@@ -191,37 +261,60 @@
 |---|---:|
 | Missing review titles | 87,656 |
 | Missing review messages | 58,247 |
-| Missing values in other columns | 0 |
 | Exact duplicate rows | 0 |
-| Duplicate review IDs (additional occurrences) | 814 |
+| Duplicate review ID occurrences | 814 |
 | Unique review IDs | 98,410 |
 | Unique orders | 98,673 |
 | Orders with multiple reviews | 547 |
+| Invalid review scores | 0 |
+| Average review score | 4.0864 |
+
+### Review Score Distribution
+
+| Review Score | Records |
+|---|---:|
+| 1 | 11,424 |
+| 2 | 3,151 |
+| 3 | 8,179 |
+| 4 | 19,142 |
+| 5 | 57,328 |
+
+Approximately 77.07% of reviews have a score of 4 or 5.
 
 ### Observations
-- Review scores range from 1 to 5.
-- Average review score is approximately 4.09.
-- Approximately 77.07% of reviews have scores of 4 or 5.
-- Review titles and messages contain many missing values.
-- Some review IDs are associated with multiple orders, with matching feedback attributes.
-- Some orders have multiple review records.
+- Many customers submitted ratings without writing review comments.
+- Repeated review IDs are associated with different orders.
+- All 789 repeated review IDs have identical feedback attributes.
+- 547 orders have multiple review records.
+- The average review score is approximately 4.09 out of 5.
 
-### Proposed Cleaning Decisions
-1. Preserve missing review titles and messages; do not replace them with artificial text.
-2. Convert review creation and answer timestamps to datetime.
-3. Preserve repeated review IDs because the repeated records have matching feedback attributes.
-4. Preserve multiple reviews associated with an order until an aggregation rule is defined.
-5. Define an appropriate review aggregation method before calculating order-level satisfaction metrics.
-6. Preserve the original raw CSV file.
+### Cleaning Activities Completed
+1. Converted `review_creation_date` to datetime.
+2. Converted `review_answer_timestamp` to datetime.
+3. Preserved missing review titles and messages.
+4. Preserved repeated review IDs because their feedback attributes are identical across different orders.
+5. Preserved multiple reviews associated with the same order.
+6. Preserved all valid review scores.
+7. Preserved the original raw CSV file.
 
-**Status:** Exploration completed; cleaning pending.
+### Final Validation
+- Original rows: 99,224
+- Cleaned rows: 99,224
+- Exact duplicate rows: 0
+- Invalid review scores: 0
+- Rows deleted: 0
+
+**Status:** Exploration and cleaning completed; validation successful.
+
 ---
 
 ## 7. Products Dataset
 
 **File:** `olist_products_dataset.csv`
 
-**Dimensions:** 32,951 rows × 9 columns
+**Original Dimensions:** 32,951 rows × 9 columns
+
+**Cleaned Dimensions:** 32,951 rows × 13 columns
 
 ### Data Quality Findings
 
@@ -231,94 +324,131 @@
 | Missing product name lengths | 610 |
 | Missing product description lengths | 610 |
 | Missing product photo quantities | 610 |
-| Missing physical measurements | 2 per measurement column |
-| Rows with at least one missing value | 611 |
-| Exact duplicate rows | 0 |
-| Duplicate product IDs | 0 |
-| Zero product weights | 4 |
+| Missing physical measurements | 2 |
+| Zero-weight records | 4 |
 | Negative physical measurements | 0 |
+| Duplicate product IDs | 0 |
+| Exact duplicate rows | 0 |
+| Missing English categories | 610 |
 
 ### Observations
-- Product categories are originally stored in Portuguese.
-- The category translation dataset contains 71 Portuguese-to-English mappings.
-- Two product categories are not available in the translation mapping: `pc_gamer` and `portateis_cozinha_e_preparadores_de_alimentos`.
-- Four products have zero weight.
+- 610 products have missing category and descriptive attributes.
 - Two products have missing physical measurements.
-- One product has missing category and descriptive attributes as well as physical measurements.
+- One of these two products also has all four descriptive attributes missing.
+- Four products have zero weight.
+- Two original product categories do not have English translations.
+- All 610 products with missing categories are referenced in Order Items.
+- No additional source information was available to recover their missing categories.
 
-### Proposed Cleaning Decisions
-1. Preserve all product records.
-2. Merge English category translations using `product_category_name`.
-3. Provide appropriate English labels for the two unmapped categories.
-4. Handle missing product categories using an `Unknown` reporting category where appropriate.
-5. Preserve missing descriptive attributes.
-6. Investigate zero weights and missing physical measurements before deciding how to handle them.
-7. Preserve the original raw CSV file.
+### Cleaning Activities Completed
+1. Preserved missing product attributes without inventing values.
+2. Preserved missing physical measurements.
+3. Created `missing_product_attributes_flag`.
+4. Created `missing_physical_measurements_flag`.
+5. Created `zero_weight_flag`.
+6. Preserved zero-weight records for further investigation.
+7. Extended the category translation mapping with two additional English labels:
+   - `pc_gamer` → `PC Gaming`
+   - `portateis_cozinha_e_preparadores_de_alimentos` → `Small Kitchen Appliances and Food Processors`
+8. Merged English category translations into the Products dataset.
+9. Preserved missing original and English category values as null.
+10. Preserved the original raw CSV file.
 
-**Status:** Exploration completed; cleaning pending.
+### Final Validation
+- Original rows: 32,951
+- Cleaned rows: 32,951
+- Duplicate product IDs: 0
+- Exact duplicate rows: 0
+- Rows deleted: 0
+
+**Status:** Exploration and cleaning completed; validation successful.
+
 ---
 
 ## 8. Sellers Dataset
 
 **File:** `olist_sellers_dataset.csv`
 
-**Dimensions:** 3,095 rows × 4 columns
+**Original Dimensions:** 3,095 rows × 4 columns
+
+**Cleaned Dimensions:** 3,095 rows × 4 columns
 
 ### Data Quality Findings
 
 | Check | Result |
 |---|---:|
 | Missing values | 0 |
-| Exact duplicate rows | 0 |
 | Duplicate seller IDs | 0 |
-| Unique seller IDs | 3,095 |
+| Exact duplicate rows | 0 |
 | Unique seller cities | 611 |
 | Unique seller states | 23 |
-| Unique ZIP code prefixes | 2,246 |
-| ZIP prefixes with fewer than five digits | 1,027 |
+| Invalid ZIP code lengths after cleaning | 0 |
 
 ### Observations
-- All columns contain complete data.
-- Seller ZIP code prefixes are stored as integers.
-- Some ZIP code prefixes contain fewer than five digits.
-- City names may contain inconsistent Unicode representations.
+- 1,027 original ZIP code prefixes contained fewer than five digits.
+- Seller city names included inconsistent Unicode representations.
+- São Paulo has the highest number of sellers, with 1,849 records.
 
-### Proposed Cleaning Decisions
-1. Preserve all seller records.
-2. Convert `seller_zip_code_prefix` into a five-character string using zero-padding.
-3. Normalize city-name Unicode representations in the processed dataset.
-4. Preserve the original raw CSV file.
+### Cleaning Activities Completed
+1. Converted `seller_zip_code_prefix` from integer to string.
+2. Standardized ZIP code prefixes to five characters using zero-padding.
+3. Normalized `seller_city` using Unicode NFC normalization.
+4. Preserved original city names and accents.
+5. Preserved the original raw CSV file.
 
-**Status:** Exploration completed; cleaning pending.
+### Final Validation
+- Original rows: 3,095
+- Cleaned rows: 3,095
+- Missing values: 0
+- Duplicate seller IDs: 0
+- Exact duplicate rows: 0
+- Invalid ZIP code lengths: 0
+- Rows deleted: 0
+
+**Status:** Exploration and cleaning completed; validation successful.
+
 ---
 
 ## 9. Category Translation Dataset
 
 **File:** `product_category_name_translation.csv`
 
-**Dimensions:** 71 rows × 2 columns
+**Original Dimensions:** 71 rows × 2 columns
+
+**Cleaned Dimensions:** 73 rows × 2 columns
 
 ### Data Quality Findings
 
 | Check | Result |
 |---|---:|
 | Missing values | 0 |
-| Exact duplicate rows | 0 |
-| Unique Portuguese categories | 71 |
-| Unique English categories | 71 |
-| Data types | Both columns are strings |
+| Duplicate rows | 0 |
+| Duplicate Portuguese categories | 0 |
+| Duplicate English categories | 0 |
+| Unique Portuguese categories | 73 |
+| Unique English categories | 73 |
+| Unmapped product categories | 0 |
 
 ### Observations
-- Each Portuguese category has a corresponding English category in the translation table.
-- Two categories present in the Products dataset are not included in this mapping:
-  - `pc_gamer`
-  - `portateis_cozinha_e_preparadores_de_alimentos`
+- The original dataset contained 71 category translations.
+- Two product categories were missing English translations.
+- All 73 Portuguese category names now have unique English mappings.
 
-### Proposed Cleaning Decisions
-1. Preserve all 71 translation records.
-2. Use this dataset to translate product categories into English.
-3. Add appropriate English labels for the two unmapped categories.
-4. Validate the category mapping after merging it with the Products dataset.
-5. Preserve the original raw CSV file.
+### Cleaning Activities Completed
+1. Added the English translation for `pc_gamer` as `PC Gaming`.
+2. Added the English translation for `portateis_cozinha_e_preparadores_de_alimentos` as `Small Kitchen Appliances and Food Processors`.
+3. Validated Portuguese and English category uniqueness.
+4. Confirmed that all non-null product categories in the cleaned products dataset have English mappings.
+5. Preserved the original raw CSV file.
 
-**Status:** Exploration completed; cleaning pending.
+### Final Validation
+- Original rows: 71
+- Cleaned rows: 73
+- Missing values: 0
+- Duplicate rows: 0
+- Duplicate Portuguese categories: 0
+- Duplicate English categories: 0
+- Unmapped product categories: 0
+- Original rows deleted: 0
+
+**Status:** Exploration and cleaning completed; validation successful.

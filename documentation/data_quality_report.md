@@ -141,13 +141,13 @@
 | Zero freight values | 383 |
 | Negative prices | 0 |
 | Negative freight values | 0 |
-| Shipping deadline anomalies (>30 days) | 232 |
+| Shipping deadline anomalies (>30 days) | 239 |
 | Extreme shipping deadlines (>1,000 days) | 4 |
 
 ### Observations
 - An order can contain multiple items. The maximum number of items in a single order is 21.
 - `shipping_limit_date` was originally stored as a string.
-- 232 order-item records have shipping deadlines more than 30 days after purchase.
+- 239 order-item records have shipping deadlines more than 30 days after purchase.
 - Four records across three orders have extreme shipping deadlines exceeding 1,000 days (approximately 1,052–1,056 days).
 - 383 records have zero freight charges.
 - No invalid product prices or negative freight values were identified.
@@ -156,9 +156,9 @@
 1. Converted `shipping_limit_date` from string to datetime.
 2. Preserved multiple items belonging to the same order.
 3. Merged `order_purchase_timestamp` from the Orders dataset.
-4. Created `shipping_delay_days` to calculate the difference between purchase and shipping deadline dates.
-5. Created `shipping_deadline_anomaly` to flag records exceeding 30 days.
-6. Preserved all 232 flagged records and their original dates.
+4. Created `shipping_limit_window_days` to calculate the elapsed time between purchase and shipping deadline.
+5. Created `shipping_deadline_anomaly` to flag records with shipping windows exceeding 30 days.
+6. Preserved all 239 flagged records and their original timestamps.
 7. Preserved zero freight values because they may represent free shipping.
 8. Preserved all valid product prices and freight values.
 9. Preserved the original raw CSV file.
@@ -167,8 +167,12 @@
 - Original rows: 112,650
 - Cleaned rows: 112,650
 - Missing values: 0
-- Duplicate rows: 0
+- Exact duplicate rows: 0
 - Duplicate order-item combinations: 0
+- Invalid prices: 0
+- Negative freight values: 0
+- Zero freight values: 383
+- Shipping deadline anomalies: 239
 - Rows deleted: 0
 
 **Status:** Exploration and cleaning completed; validation successful.

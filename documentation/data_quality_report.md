@@ -20,11 +20,6 @@
 | Unique cities | 4,119 |
 | Unique states | 27 |
 
-### Observations
-- All columns contain complete data.
-- `customer_unique_id` contains repeated values, representing customers associated with multiple customer records.
-- `customer_zip_code_prefix` was originally stored as an integer, which could remove leading zeros.
-
 ### Cleaning Activities Completed
 1. Preserved all customer records.
 2. Retained repeated `customer_unique_id` values.
@@ -287,8 +282,9 @@ Approximately 77.07% of reviews have a score of 4 or 5.
 
 ### Observations
 - Many customers submitted ratings without writing review comments.
-- Repeated review IDs are associated with different orders.
-- All 789 repeated review IDs have identical feedback attributes.
+- The dataset contains 99,224 review records and 98,410 unique review IDs.
+- 789 distinct review IDs appear more than once, accounting for 814 additional duplicate review ID occurrences.
+- Repeated review IDs have matching feedback attributes, with no conflicting feedback groups identified.
 - 547 orders have multiple review records.
 - The average review score is approximately 4.09 out of 5.
 
@@ -341,7 +337,7 @@ Approximately 77.07% of reviews have a score of 4 or 5.
 - One of these two products also has all four descriptive attributes missing.
 - Four products have zero weight.
 - Two original product categories do not have English translations.
-- All 610 products with missing categories are referenced in Order Items.
+- A total of 611 products have at least one missing value across the descriptive and physical attribute columns.
 - No additional source information was available to recover their missing categories.
 
 ### Cleaning Activities Completed
@@ -351,9 +347,9 @@ Approximately 77.07% of reviews have a score of 4 or 5.
 4. Created `missing_physical_measurements_flag`.
 5. Created `zero_weight_flag`.
 6. Preserved zero-weight records for further investigation.
-7. Extended the category translation mapping with two additional English labels:
-   - `pc_gamer` → `PC Gaming`
-   - `portateis_cozinha_e_preparadores_de_alimentos` → `Small Kitchen Appliances and Food Processors`
+7. Extended the category translation mapping with two standardized English labels:
+   - `pc_gamer` → `pc_gamer`
+   - `portateis_cozinha_e_preparadores_de_alimentos` → `small_kitchen_appliances_food_processors`
 8. Merged English category translations into the Products dataset.
 9. Preserved missing original and English category values as null.
 10. Preserved the original raw CSV file.
@@ -439,8 +435,8 @@ Approximately 77.07% of reviews have a score of 4 or 5.
 - All 73 Portuguese category names now have unique English mappings.
 
 ### Cleaning Activities Completed
-1. Added the English translation for `pc_gamer` as `PC Gaming`.
-2. Added the English translation for `portateis_cozinha_e_preparadores_de_alimentos` as `Small Kitchen Appliances and Food Processors`.
+1. Added the standardized English label for `pc_gamer` as `pc_gamer`.
+2. Added the standardized English label for `portateis_cozinha_e_preparadores_de_alimentos` as `small_kitchen_appliances_food_processors`.
 3. Validated Portuguese and English category uniqueness.
 4. Confirmed that all non-null product categories in the cleaned products dataset have English mappings.
 5. Preserved the original raw CSV file.
@@ -456,3 +452,50 @@ Approximately 77.07% of reviews have a score of 4 or 5.
 - Original rows deleted: 0
 
 **Status:** Exploration and cleaning completed; validation successful.
+
+---
+
+## 10. Geolocation ZIP Lookup Dataset
+
+**File:** `geolocation_zip_lookup.csv`
+
+**Source Dataset:** `olist_geolocation_dataset.csv`
+
+**Original Geolocation Dimensions:** 1,000,163 rows × 5 columns
+
+**Cleaned Geolocation Dimensions:** 738,332 rows × 6 columns
+
+**ZIP Lookup Dimensions:** 19,011 rows × 3 columns
+
+### Purpose
+
+The original geolocation dataset contains multiple coordinate records for the same ZIP code prefix. Directly joining it with customer or seller records could multiply rows and distort analytical results.
+
+A separate ZIP-level lookup table was created to provide one representative coordinate pair per ZIP prefix.
+
+### Data Preparation
+
+1. Excluded 27 records flagged with `coordinate_anomaly = True` from the lookup calculation.
+2. Preserved all records in the original cleaned geolocation dataset.
+3. Grouped valid geolocation records by ZIP code prefix.
+4. Calculated median latitude and longitude for each ZIP prefix.
+5. Created a separate lookup table with one row per ZIP prefix.
+
+### Final Validation
+
+| Check | Result |
+|---|---:|
+| Valid source records used | 738,305 |
+| Unique ZIP prefixes in lookup | 19,011 |
+| Duplicate ZIP prefixes | 0 |
+| Missing values | 0 |
+| Customer records without matching coordinates | 279 |
+| Seller records without matching coordinates | 7 |
+
+### Observations
+
+- Four ZIP prefixes had no remaining non-anomalous coordinate records and were therefore absent from the lookup.
+- Some customer and seller ZIP prefixes could not be matched to the lookup.
+- Missing coordinate matches were preserved rather than assigned invented coordinates.
+
+**Status:** ZIP-level lookup created; validation successful.

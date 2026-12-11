@@ -19,6 +19,9 @@ datasets/processed/*
 .env
 .env.*
 
+# Database certificates
+config/certs/
+
 # Editor and operating system
 .vscode/
 .DS_Store
